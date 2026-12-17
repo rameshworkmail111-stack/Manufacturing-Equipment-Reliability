@@ -1,0 +1,5 @@
+group_name,observations,stop_rate,mean_downtime_h,temperature,vibration,pressure,load,missing_evidence_share
+High load,142258,0.148,0.522,61.321,2.171,6.589,72.407,0.095
+High vibration,160682,0.322,1.625,73.607,3.933,5.756,62.997,0.089
+Low load,148335,0.148,0.523,57.357,2.174,6.553,52.276,0.094
+No stable group,11572,0.307,1.687,72.816,3.838,5.849,63.155,0.086

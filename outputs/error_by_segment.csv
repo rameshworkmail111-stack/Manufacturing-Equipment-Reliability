@@ -1,0 +1,18 @@
+segment,n,roc_auc,stop_rate
+group_name=High vibration,10242,0.579,0.34
+group_name=No stable group,985,0.618,0.37
+group_name=Low load,7147,0.629,0.153
+group_name=High load,6681,0.642,0.155
+plant=F06,3644,0.669,0.234
+plant=F04,2738,0.67,0.234
+family=conveyor,8335,0.671,0.235
+plant=F03,2265,0.673,0.23
+status=eligible_missing_evidence,2410,0.675,0.242
+plant=F02,1836,0.677,0.234
+plant=F07,4540,0.682,0.234
+status=eligible,22645,0.683,0.238
+plant=F08,5492,0.685,0.243
+family=pump,8370,0.687,0.246
+family=press,8350,0.688,0.235
+plant=F01,1372,0.699,0.256
+plant=F05,3168,0.704,0.246

@@ -1,0 +1,14 @@
+,value
+Selected failure model,Logistic Regression
+Evidence used,5 sensors + history + image
+Selected downtime model,Linear Regression
+Validation ROC-AUC,0.6768
+Test ROC-AUC,0.6823
+Unseen-equipment ROC-AUC,0.6783
+Test cost · model,498940
+Test cost · best rule,499465
+Test cost · random,550117
+Test cost · no inspection,597100
+Training time (s),2.2
+"Scoring time (ms / 1,000 rows)",0.5
+Model size (KB),3
