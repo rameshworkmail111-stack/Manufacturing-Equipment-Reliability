@@ -1,0 +1,4 @@
+model,MAE,RMSE,R2
+Baseline: training mean,1.276,1.582,-0.01
+Linear Regression,0.989,1.238,0.381
+LightGBM Regressor,0.992,1.242,0.377

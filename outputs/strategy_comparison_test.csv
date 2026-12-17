@@ -1,6 +1,6 @@
 model,roc_auc,pr_auc,brier,inspected,stops_caught,stops_missed,false_alerts,precision_at_cap,recall_at_cap,total_cost,train_secs
 No inspection,0.5,0.2383,0.2383,0,0,5971,0,0.236,0.099,597100,
-Random ranking (mean of 5),0.496,0.2382,0.3352,2505,586,5385,1919,0.234,0.098,550117,
+Random ranking (mean of 5),0.5009,0.2394,0.3332,2505,591,5380,1914,0.2358,0.099,550117,
 Rule: highest vibration,0.6698,0.3648,,2505,1073,4898,1432,0.428,0.18,499465,
 Rule: highest temperature,0.6629,0.3541,,2505,1050,4921,1455,0.419,0.176,501880,
-Logistic Regression (val-selected),0.6823,0.3694,0.1689,2505,1078,4893,1427,0.43,0.181,498940,
+"Logistic Regression (val-selected, p≥0.057)",0.6823,0.3694,0.1689,2505,1078,4893,1427,0.43,0.181,498940,

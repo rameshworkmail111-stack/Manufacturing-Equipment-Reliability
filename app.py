@@ -278,6 +278,7 @@ readiness_df = load_readiness()
 strategy_df = load_csv("strategy_comparison_test.csv")
 model_val_df = load_csv("model_comparison_validation.csv")
 ablation_df = load_csv("evidence_ablation_validation.csv")
+downtime_val_df = load_csv("downtime_model_comparison_validation.csv")
 downtime_df = load_csv("downtime_model_comparison_test.csv")
 groups_df = load_csv("operating_groups.csv")
 segment_df = load_csv("error_by_segment.csv")
@@ -285,8 +286,10 @@ queue_df = load_csv("inspection_queue_test_period.csv")
 scored_df = load_csv("scored_test_observations.csv")
 missed_df = load_csv("worst_missed_stops.csv")
 unresolved_df = load_csv("unresolved_investigation_table.csv")
+audit_df = load_csv("reconciliation_audit_table.csv")
 cleaned_summary = load_cleaned_summary()
 models_np = load_numpy_models()
+ready_map = dict(zip(readiness_df["Metric"], readiness_df["Value"]))
 
 # ---------------------------------------------------------------------------
 # Sidebar: Project & Team HUB-05 Details
@@ -367,7 +370,8 @@ with tab_overview:
     st.subheader("Executive Reliability & Readiness Summary")
 
     c1, c2, c3, c4, c5, c6 = st.columns(6)
-    render_kpi(c1, "Delivered Objects", "500,000", "8,143 re-deliveries collapsed")
+    collapsed_cnt = int((audit_df["audit_type"] == "collapsed_redelivery").sum())
+    render_kpi(c1, "Delivered Objects", "500,000", f"{collapsed_cnt:,} exact re-deliveries collapsed")
     render_kpi(
         c2,
         "Eligible (Full)",
@@ -375,18 +379,20 @@ with tab_overview:
         f"+{cleaned_summary['status_counts'].get('eligible_missing_evidence', 0):,} missing evidence",
     )
     render_kpi(c3, "Test Eligible", f"{len(scored_df):,}", f"{scored_df['ts'].min()} → {scored_df['ts'].max()}")
-    render_kpi(c4, "Inspection Queue", f"{len(queue_df):,}", "10% capacity cap")
+    render_kpi(c4, "Inspection Queue", f"{len(queue_df):,}", f"{len(queue_df)/len(scored_df):.1%} used (≤10% cap, p≥5.71%)")
     uncertain_cnt = int(queue_df["state"].str.contains("UNCERTAIN", na=False).sum())
     render_kpi(c5, "Flagged UNCERTAIN", f"{uncertain_cnt:,}", f"{uncertain_cnt / len(queue_df):.1%} of queue")
-    render_kpi(c6, "Test ROC-AUC", "0.6823", "Unseen equip: 0.6783")
+    render_kpi(c6, "Test ROC-AUC", str(ready_map.get("Test ROC-AUC", "—")), f"Unseen equip: {ready_map.get('Unseen-equipment ROC-AUC', '—')}")
 
     st.markdown(
-        """
+        f"""
         <div class="note-box">
-            <b>Why DEFER?</b> The selected Logistic Regression queue achieves simulated test cost <b>498,940</b> vs
-            <b>499,465</b> for the single-sensor vibration rule (only <b>-0.1%</b> / 525 cost-unit improvement).
-            With 10% inspection capacity and ~23.8% test stop prevalence, most stops occur outside the cap.
-            Data is simulated; results do not prove inspections prevent stops.
+            <b>Why DEFER?</b> On labelled test observations, the Logistic Regression queue achieves cost
+            <b>{int(float(ready_map.get('Test cost · model (labelled)', 0))):,}</b> vs
+            <b>{int(float(ready_map.get('Test cost · best rule', 0))):,}</b> for the vibration rule (-0.1%).
+            Evaluating the actual operational queue on known outcomes gives
+            <b>{int(float(ready_map.get('Test cost · op queue (known)', 0))):,}</b> (with {ready_map.get('Selected with unknown outcome', 0)} selected rows having unknown outcomes).
+            This does not clear the 2% pilot-release bar. Data is simulated; results do not prove inspections prevent stops.
         </div>
         """,
         unsafe_allow_html=True,
@@ -700,12 +706,14 @@ with tab_models:
     st.markdown("#### Detailed Validation Model Comparison")
     st.dataframe(model_val_df, width="stretch", hide_index=True)
 
-    d_col1, d_col2 = st.columns([1.2, 1])
+    d_col1, d_col2 = st.columns([1.15, 1])
     with d_col1:
-        st.markdown("#### Evidence Ablation Metrics Table")
+        st.markdown("#### Evidence Ablation Metrics Table (Full Validation Set + Valid-Patch Subset)")
         st.dataframe(ablation_df, width="stretch", hide_index=True)
     with d_col2:
-        st.markdown("#### Downtime Regression Comparison (Test Period)")
+        st.markdown("#### Downtime Selection (Validation) & Held-Out Test Evaluation")
+        st.caption("Model selected on validation MAE, then evaluated once on held-out test.")
+        st.dataframe(downtime_val_df, width="stretch", hide_index=True)
         st.dataframe(downtime_df, width="stretch", hide_index=True)
         fig_dt = px.bar(
             downtime_df,
@@ -715,7 +723,7 @@ with tab_models:
             labels={"value": "Error (Hours)", "model": "", "variable": "Metric"},
             color_discrete_sequence=["#2563eb", "#0d9488"],
         )
-        fig_dt.update_layout(height=250, margin=dict(l=10, r=10, t=15, b=10))
+        fig_dt.update_layout(height=230, margin=dict(l=10, r=10, t=15, b=10))
         st.plotly_chart(fig_dt, width="stretch")
 
 
@@ -769,7 +777,9 @@ with tab_groups:
         st.dataframe(missed_df.head(50), width="stretch", hide_index=True, height=320)
 
     with e2:
-        st.markdown("#### Unresolved Records Investigation (Excluded from Scoring)")
+        st.markdown("#### Unresolved Records & Reconciliation Audit")
+        audit_counts = audit_df["audit_type"].value_counts().reset_index()
+        audit_counts.columns = ["Audit Type", "Records"]
         unres_counts = unresolved_df["unresolved_reason"].value_counts().reset_index()
         unres_counts.columns = ["Reason", "Records"]
         fig_unres = px.bar(
@@ -787,6 +797,7 @@ with tab_groups:
             xaxis=dict(range=[0, unres_counts["Records"].max() * 1.18]),
         )
         st.plotly_chart(fig_unres, width="stretch")
+        st.dataframe(audit_counts, width="stretch", hide_index=True)
         st.dataframe(unresolved_df.head(50), width="stretch", hide_index=True, height=180)
 
 
